@@ -110,3 +110,23 @@ Add crates only when there is a concrete shared consumer. Keep application UI,
 compositor integration and async runtimes out of this library. Breaking API
 changes are acceptable: update consumers together and refresh their Git lockfile
 entries with `cargo update -p instantos-terminal`.
+
+## instantos-ipc
+
+Shared display IPC contracts for instantWM and instantCLI: `OutputMode`,
+`DisplayModes`, `MonitorInfo`, `VrrSupport`, and `VrrMode`. Modes use signed
+32-bit dimensions and `refresh_millihertz`, matching compositor geometry and
+output protocols. The old `refresh_mhz` field is not accepted. Monitor geometry
+is logical desktop geometry; it does not identify an exact physical mode or
+active refresh rate.
+
+The crate owns JSON and bincode serialization and mode-string parsing. The
+optional `clap` feature adds command-line value parsing for `VrrMode`. Consumers
+own UI formatting, backend integration, and checked conversions to other models.
+instantWM includes `SCHEMA_SOURCE` in its protocol fingerprint so shared contract
+changes invalidate mismatched compositor/control binaries.
+
+During coordinated development both consumers use the sibling checkout at
+`../instantOS-libs/crates/instantos-ipc`. Before distributing standalone source
+checkouts, publish the library commit and switch these dependencies to Git,
+following the `instantos-terminal` dependency convention above.

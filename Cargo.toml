@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/instantos-terminal"]
+members = ["crates/instantos-terminal", "crates/instantos-ipc"]
 resolver = "3"
 
 [workspace.package]
