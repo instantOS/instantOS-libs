@@ -40,7 +40,9 @@ sleeps when idle; it is not a separate daemon or one thread per terminal.
 There is deliberately no `launch` method that silently drops a child handle.
 
 Request fields are private. Use `.working_directory(path)` to choose a directory
-without a shell command, along with `.args`, `.app_id`, `.title` and `.terminal`.
+without a shell command, along with `.args`, `.app_id`, `.title`, `.fullscreen`
+and `.terminal`. Fullscreen maps to the terminal's startup option where one
+exists (konsole, foot, xterm, gnome-terminal, kitty) and is omitted otherwise.
 `cli_args()` serializes the same request for delegation through
 `ins terminal` or another shared CLI entry point. Only the receiving process
 selects the terminal; callers do not reconstruct terminal-specific flags.

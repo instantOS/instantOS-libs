@@ -129,6 +129,7 @@ pub struct Launcher {
     argv: Vec<OsString>,
     app_id: Option<OsString>,
     title: Option<OsString>,
+    fullscreen: bool,
     working_directory: Option<PathBuf>,
 }
 
@@ -141,6 +142,7 @@ impl Default for Launcher {
             argv: Vec::new(),
             app_id: None,
             title: None,
+            fullscreen: false,
             working_directory: None,
         }
     }
@@ -178,6 +180,13 @@ impl Launcher {
         self
     }
 
+    /// Request a fullscreen window where the terminal exposes a CLI option.
+    /// Terminals without one silently ignore this request.
+    pub fn fullscreen(mut self) -> Self {
+        self.fullscreen = true;
+        self
+    }
+
     pub fn working_directory(mut self, directory: impl Into<PathBuf>) -> Self {
         self.working_directory = Some(directory.into());
         self
@@ -200,6 +209,9 @@ impl Launcher {
             if let Some(value) = value {
                 args.extend([OsString::from(flag), value.to_owned()]);
             }
+        }
+        if self.fullscreen {
+            args.push("--fullscreen".into());
         }
         args.push("--".into());
         args.extend(self.argv.iter().cloned());
@@ -237,7 +249,10 @@ impl Launcher {
     pub fn command_for(&self, program: impl AsRef<OsStr>) -> Command {
         let program = program.as_ref();
         let mut cmd = Command::new(program);
-        let needs_profile = !self.argv.is_empty() || self.app_id.is_some() || self.title.is_some();
+        let needs_profile = !self.argv.is_empty()
+            || self.app_id.is_some()
+            || self.title.is_some()
+            || self.fullscreen;
         if !needs_profile {
             if let Some(dir) = &self.working_directory {
                 cmd.current_dir(dir);
@@ -261,6 +276,26 @@ impl Launcher {
         }
         if profile == Profile::Ghostty {
             cmd.arg("--gtk-single-instance=false");
+        }
+        if self.fullscreen {
+            match profile {
+                Profile::Konsole => {
+                    cmd.arg("--fullscreen");
+                }
+                Profile::Foot => {
+                    cmd.arg("--fullscreen");
+                }
+                Profile::Xterm => {
+                    cmd.arg("-fullscreen");
+                }
+                Profile::GnomeTerminal => {
+                    cmd.arg("--full-screen");
+                }
+                Profile::Kitty => {
+                    cmd.arg("--start-as=fullscreen");
+                }
+                _ => {}
+            }
         }
         if let Some(app_id) = &self.app_id {
             match profile {
@@ -523,7 +558,7 @@ fn parse_cli(args: impl IntoIterator<Item = OsString>) -> io::Result<Option<Laun
         match arg.to_str() {
             Some("--help" | "-h") => {
                 println!(
-                    "Usage: instantterminal [--terminal EXECUTABLE] [--app-id ID] [--title TITLE] [--working-directory DIR] [-- COMMAND ARG...]\n       instantterminal --ensure-default\nTERMINAL overrides the instantOS default alias. Explicit --terminal never falls back."
+                    "Usage: instantterminal [--terminal EXECUTABLE] [--app-id ID] [--title TITLE] [--fullscreen] [--working-directory DIR] [-- COMMAND ARG...]\n       instantterminal --ensure-default\nTERMINAL overrides the instantOS default alias. Explicit --terminal never falls back."
                 );
                 return Ok(None);
             }
@@ -536,6 +571,9 @@ fn parse_cli(args: impl IntoIterator<Item = OsString>) -> io::Result<Option<Laun
             Some("--" | "-e") => {
                 request.argv.extend(args);
                 break;
+            }
+            Some("--fullscreen") => {
+                request.fullscreen = true;
             }
             Some("--terminal" | "--app-id" | "--title" | "--working-directory") => {
                 let value = args.next().ok_or_else(|| {

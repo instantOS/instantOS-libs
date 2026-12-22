@@ -43,6 +43,7 @@ fn request() -> Launcher {
         argv: vec!["printf".into(), "hello world".into(), "--flag".into()],
         app_id: Some("scratchpad_notes".into()),
         title: Some("Notes with spaces".into()),
+        fullscreen: false,
         working_directory: None,
     }
 }
@@ -130,6 +131,41 @@ fn terminal_dialects_preserve_argv() {
             .chain(request.argv.iter().cloned())
             .collect();
         assert_eq!(args(&request, Path::new(program)), expected, "{program}");
+    }
+}
+
+#[test]
+fn fullscreen_dialect_only_uses_supported_options() {
+    let mut request = request();
+    request.fullscreen = true;
+    for (program, expected) in [
+        ("konsole", vec!["--fullscreen"]),
+        ("foot", vec!["--fullscreen"]),
+        ("xterm", vec!["-fullscreen"]),
+        ("gnome-terminal", vec!["--full-screen"]),
+        ("kitty", vec!["--start-as=fullscreen"]),
+        ("alacritty", vec![]),
+        ("wezterm", vec![]),
+        ("st", vec![]),
+    ] {
+        let command_args = args(&request, Path::new(program));
+        let fullscreen_args: Vec<_> = expected.iter().map(OsString::from).collect();
+        if fullscreen_args.is_empty() {
+            assert!(
+                !command_args.iter().any(|arg| {
+                    let value = arg.to_string_lossy();
+                    value.contains("fullscreen") || value.contains("full-screen")
+                }),
+                "{program}: {command_args:?}"
+            );
+        } else {
+            assert!(
+                command_args
+                    .windows(fullscreen_args.len())
+                    .any(|window| window == fullscreen_args.as_slice()),
+                "{program}: {command_args:?}"
+            );
+        }
     }
 }
 
@@ -310,6 +346,7 @@ fn delegated_request_round_trips_options_and_native_arguments() {
         .terminal("/custom/foot")
         .app_id("scratchpad_notes")
         .title("Title with 'quotes' and \\slashes")
+        .fullscreen()
         .working_directory("/directory with spaces");
     assert!(!original.cli_args().contains(&OsString::from("--backend")));
     let parsed = parse_cli(original.cli_args()).unwrap().unwrap();
@@ -317,6 +354,7 @@ fn delegated_request_round_trips_options_and_native_arguments() {
     assert_eq!(parsed.explicit, original.explicit);
     assert_eq!(parsed.app_id, original.app_id);
     assert_eq!(parsed.title, original.title);
+    assert_eq!(parsed.fullscreen, original.fullscreen);
     assert_eq!(parsed.working_directory, original.working_directory);
     let parsed = parse_cli(Launcher::default().cli_args()).unwrap().unwrap();
     assert!(parsed.argv.is_empty());
