@@ -110,6 +110,16 @@ fn terminal_dialects_preserve_argv() {
             ],
         ),
         (
+            "konsole",
+            vec![
+                "--separate",
+                "--nofork",
+                "-p",
+                "tabtitle=Notes with spaces",
+                "-e",
+            ],
+        ),
+        (
             "st",
             vec!["-c", "scratchpad_notes", "-T", "Notes with spaces", "-e"],
         ),

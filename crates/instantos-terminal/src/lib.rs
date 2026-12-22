@@ -263,19 +263,27 @@ impl Launcher {
             cmd.arg("--gtk-single-instance=false");
         }
         if let Some(app_id) = &self.app_id {
-            let flag = match profile {
-                Profile::Foot => "--app-id",
-                Profile::Xterm | Profile::St => "-class",
-                _ => "--class",
-            };
-            // st uses -c, rather than xterm's -class.
-            if profile == Profile::Ghostty {
-                let mut option = OsString::from("--class=");
-                option.push(app_id);
-                cmd.arg(option);
-            } else {
-                cmd.arg(if profile == Profile::St { "-c" } else { flag })
-                    .arg(app_id);
+            match profile {
+                // Konsole has no CLI option for a custom window class/app ID.
+                // Passing --class makes it reject the command line and exit.
+                Profile::Konsole => {}
+                Profile::Foot => {
+                    cmd.arg("--app-id").arg(app_id);
+                }
+                Profile::Xterm => {
+                    cmd.arg("-class").arg(app_id);
+                }
+                Profile::St => {
+                    cmd.arg("-c").arg(app_id);
+                }
+                Profile::Ghostty => {
+                    let mut option = OsString::from("--class=");
+                    option.push(app_id);
+                    cmd.arg(option);
+                }
+                _ => {
+                    cmd.arg("--class").arg(app_id);
+                }
             }
         }
         if let Some(title) = &self.title

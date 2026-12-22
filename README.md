@@ -10,6 +10,8 @@ and instantCLI. It supports kitty, foot/footclient, alacritty,
 wezterm, ghostty, gnome-terminal, konsole, xterm and st. Unknown executables and
 custom wrappers are treated as accepting `--class`, `--title` and `-e`.
 Wezterm has no startup title option, so title requests are omitted for it.
+Konsole has no CLI option for a custom window class/app ID, so app ID requests
+are omitted for it.
 
 ```toml
 [dependencies]
