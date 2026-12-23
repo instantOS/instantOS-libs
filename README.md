@@ -34,6 +34,11 @@ window manager supply activation environment, process-group and stdio policy
 for every attempt and returns `(Child, metadata)` for the successful attempt.
 `spawn` returns an owned child, which the caller must wait for or arrange to reap.
 `status` waits for the terminal; `exec` replaces the caller process.
+`status_supervised` and `exec_supervised` add Linux child-subreaper clean-up:
+they adopt helper processes detached by the terminal and terminate them after
+the terminal exits, so a launcher's outer subreaper sees the session end
+instead of waiting for leaked terminal helpers. Other platforms behave like
+`status` and `exec` respectively.
 `spawn_detached` returns a PID, creates an independent process group with null
 stdio, and transfers child ownership to one shared reaper worker. The worker
 sleeps when idle; it is not a separate daemon or one thread per terminal.

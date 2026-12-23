@@ -493,6 +493,32 @@ fn removed_cleared_and_empty_display_variables_exclude_foot() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn supervised_launch_cleans_orphans_and_preserves_exit_status() {
+    let dir = TestDir::new();
+    let orphan_file = dir.path.join("orphan.pid");
+    let script = format!(
+        "#!/bin/sh\n/bin/sleep 30 </dev/null >/dev/null 2>&1 &\necho $! > '{}'\nexit 7\n",
+        orphan_file.display()
+    );
+    let terminal = dir.executable("terminal", &script);
+    let status = Launcher::default()
+        .terminal(terminal)
+        .status_supervised()
+        .unwrap();
+    assert_eq!(status.code(), Some(7));
+    let orphan = fs::read_to_string(&orphan_file)
+        .unwrap()
+        .trim()
+        .parse::<u32>()
+        .unwrap();
+    assert!(
+        !Path::new("/proc").join(orphan.to_string()).exists(),
+        "orphaned helper {orphan} survived supervised terminal exit"
+    );
+}
+
 #[test]
 fn configured_choice_is_not_filtered_by_display_environment() {
     let dir = TestDir::new();

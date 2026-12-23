@@ -443,10 +443,34 @@ impl Launcher {
         self.spawn()?.wait()
     }
 
+    /// Wait for the terminal while adopting orphaned helper processes.
+    ///
+    /// On Linux the caller becomes a child subreaper before spawning the
+    /// terminal, so helpers that detach from the terminal are adopted here
+    /// instead of keeping an outer launcher subreaper alive. Once the terminal
+    /// exits, remaining adopted descendants are terminated and reaped.
+    /// Elsewhere this is equivalent to [`Launcher::status`].
+    pub fn status_supervised(&self) -> io::Result<ExitStatus> {
+        supervision::status(self)
+    }
+
     /// Replace this process; a successfully executed terminal never returns.
     pub fn exec(&self) -> io::Error {
         self.attempt::<(), ()>(|_| {}, |command| Err(command.exec()))
             .unwrap_err()
+    }
+
+    /// Keep this process alive as a terminal supervisor and exit with its status.
+    ///
+    /// This preserves the launcher lifetime contract of [`Launcher::exec`]
+    /// while cleaning up terminal helper processes that would otherwise hold
+    /// an outer launcher subreaper open after the terminal closes. Returns only
+    /// the launch error.
+    pub fn exec_supervised(&self) -> io::Error {
+        match self.status_supervised() {
+            Ok(status) => std::process::exit(supervision::exit_code(status)),
+            Err(error) => error,
+        }
     }
 }
 
@@ -606,6 +630,7 @@ fn parse_cli(args: impl IntoIterator<Item = OsString>) -> io::Result<Option<Laun
 }
 
 mod reaper;
+mod supervision;
 
 #[cfg(test)]
 mod tests;
